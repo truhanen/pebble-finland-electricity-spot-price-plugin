@@ -56,49 +56,91 @@
     <label>Cheap ceiling (c/kWh) <input id="ceiling" type="text" inputmode="decimal" pattern="-?[0-9]+([.,][0-9]+)?" required></label>
 
     <div class="buttons">
-      <button type="submit">Save</button>
-      <button type="button" class="secondary" id="reset">Defaults</button>
+      <button type="button" class="secondary" id="reset">Restore defaults</button>
     </div>
   </form>
   <div id="status">Starting the plugin…</div>
 
 <script>
+  // Changes are saved as they are made: shortly after typing stops, and when a field is left.
   var FIELDS = ['quietStart', 'quietEnd', 'factorPct', 'floor', 'ceiling'];
+  var TYPING_PAUSE_MS = 600;
   var $ = function (id) { return document.getElementById(id); };
   var defaults = null;
+  var saved = null;      // the values last saved, as sent
+  var timer = null;
+  var queue = Promise.resolve();
 
   function say(text) { $('status').textContent = text; }
   function send(message) { return Pebble.sendMessage('plugin', message); }
 
-  function show(settings) {
-    FIELDS.forEach(function (f) { $(f).value = String(settings[f]); });
+  function show(settings, except) {
+    FIELDS.forEach(function (f) { if ($(f) !== except) $(f).value = String(settings[f]); });
   }
 
-  function apply(result) {
+  function current() {
+    var settings = {};
+    FIELDS.forEach(function (f) { settings[f] = $(f).value.trim(); });
+    return settings;
+  }
+
+  /** Accepts the plugin's answer; the field being typed in is left as it is. */
+  function apply(result, except) {
     if (!result || result.error) { say((result && result.error) || 'The plugin did not answer.'); return false; }
     defaults = result.defaults;
-    show(result.settings);
+    show(result.settings, except);
     return true;
   }
 
-  $('form').onsubmit = async function (event) {
-    event.preventDefault();
-    var bad = FIELDS.filter(function (f) { return !$(f).checkValidity(); });
-    if (bad.length) { say('Check the highlighted values.'); return; }
-    var settings = {};
-    FIELDS.forEach(function (f) { settings[f] = $(f).value.trim(); });
+  /** Saves the fields if they are valid and changed; saves run one at a time, in order. */
+  function save(settings, done) {
+    clearTimeout(timer);
+    if (FIELDS.some(function (f) { return !$(f).checkValidity(); })) { say('Check the highlighted values.'); return; }
+    var key = JSON.stringify(settings);
+    if (key === saved) { if (done) say(done); return; }
+    saved = key;
     say('Saving…');
-    if (apply(await send({ type: 'set', settings: settings }))) say('Saved.');
+    queue = queue.then(function () {
+      return send({ type: 'set', settings: settings }).then(function (result) {
+        if (apply(result, document.activeElement)) say(done || 'Saved.');
+        else saved = null;
+      }, function () { saved = null; say('Could not save; try again.'); });
+    });
+  }
+
+  FIELDS.forEach(function (f) {
+    $(f).addEventListener('input', function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () { save(current()); }, TYPING_PAUSE_MS);
+    });
+    $(f).addEventListener('change', function () { save(current()); });
+  });
+
+  // Enter in a field saves at once.
+  $('form').onsubmit = function (event) {
+    event.preventDefault();
+    save(current());
   };
 
   $('reset').onclick = function () {
-    if (defaults) { show(defaults); say('Defaults filled in; tap Save to keep them.'); }
+    if (!defaults) return;
+    show(defaults);
+    save(current(), 'Defaults restored.');
   };
+
+  function enable(on) {
+    FIELDS.concat(['reset']).forEach(function (f) { $(f).disabled = !on; });
+  }
+  enable(false);
 
   // The plugin is only started when this page opens, so wait for it to say it is running.
   Pebble.addEventListener('ready', async function (event) {
     if (event.target !== 'plugin') return;
-    if (apply(await send({ type: 'get' }))) say('Change the values and tap Save.');
+    if (apply(await send({ type: 'get' }))) {
+      saved = JSON.stringify(current());
+      enable(true);
+      say('Changes are saved as you make them.');
+    }
   });
 </script>
 </body>

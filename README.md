@@ -51,7 +51,8 @@ the quiet hours). The "hours" are any four consecutive quarters, so they may sta
 ## Settings
 
 The plugin's settings page (in the Pebble app) has these settings. They apply to
-every watchface and app that uses the plugin, and the sources are refreshed when they're saved.
+every watchface and app that uses the plugin. Changes are saved as they're made (shortly after
+typing stops, or when a field is left), and the sources are refreshed after each save.
 
 - **Quiet hours** (start, end; 0-23, default 23-7): hours never offered as the next cheap or the
   cheapest hour. The same start and end turns them off.

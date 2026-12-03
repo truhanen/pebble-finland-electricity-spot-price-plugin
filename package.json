@@ -2,7 +2,7 @@
   "name": "pebble-finland-electricity-spot-price-plugin",
   "author": "Tuukka Ruhanen",
   "license": "GPL-3.0-only",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "keywords": [
     "pebble-plugin",
     "electricity",
