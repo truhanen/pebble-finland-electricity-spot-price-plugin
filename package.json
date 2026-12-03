@@ -1,0 +1,75 @@
+{
+  "name": "pebble-finland-electricity-spot-price-plugin",
+  "author": "Tuukka Ruhanen",
+  "license": "GPL-3.0-only",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-plugin",
+    "electricity",
+    "spot-price",
+    "finland"
+  ],
+  "private": true,
+  "dependencies": {},
+  "scripts": {
+    "test": "TZ=Europe/Helsinki node --test test/*.test.cjs"
+  },
+  "pebble": {
+    "displayName": "Spot Price Finland",
+    "uuid": "3240b8ae-14fb-48ee-a1c0-690bd6dd2bfc",
+    "sdkVersion": "3",
+    "projectType": "plugin",
+    "configPage": "src/config.html",
+    "usesPermissions": [
+      {
+        "name": "Internet",
+        "parameters": {
+          "domains": [
+            "api.porssisahko.net"
+          ]
+        },
+        "reason": "To get the Finnish electricity spot prices from porssisahko.net",
+        "required": true
+      }
+    ],
+    "plugin": {
+      "description": "Finnish electricity spot prices (c/kWh incl. VAT) from porssisahko.net: the price now, the next cheap hour and the cheapest hour ahead (outside the quiet hours set in the plugin's settings) with their mean prices, and the prices as a 15-minute series and an hourly-mean series. Both series start up to 24 h in the past and run to the end of the published prices (tomorrow's from about 14:00); find the current point from start and stepSec.",
+      "script": "src/plugin/index.js",
+      "sources": [
+        {
+          "category": "electricity",
+          "items": [
+            "spot_price"
+          ],
+          "properties": {
+            "price": [
+              "numericValue",
+              "shortText"
+            ],
+            "next_cheap": [
+              "timestamp"
+            ],
+            "next_cheap_price": [
+              "numericValue",
+              "shortText"
+            ],
+            "cheapest_hour": [
+              "timestamp"
+            ],
+            "cheapest_hour_price": [
+              "numericValue",
+              "shortText"
+            ],
+            "prices": [
+              "series.numericValue"
+            ],
+            "hourly_prices": [
+              "series.numericValue"
+            ]
+          },
+          "suggestedRefreshIntervalSec": 900
+        }
+      ]
+    }
+  }
+}

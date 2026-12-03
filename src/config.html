@@ -1,0 +1,105 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spot Price Finland</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font: 16px -apple-system, system-ui, sans-serif; margin: 0; padding: 20px; line-height: 1.4; }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    h2 { font-size: 16px; margin: 24px 0 8px; }
+    p, .help { font-size: 14px; opacity: .8; margin: 0 0 12px; }
+    label { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 10px 0; border-bottom: 1px solid rgba(128,128,128,.25); }
+    input { width: 6em; padding: 8px 10px; font-size: 15px; border-radius: 8px; text-align: right;
+            border: 1px solid rgba(128,128,128,.4); background: transparent; color: inherit; }
+    input:invalid { border-color: #d33; }
+    .buttons { display: flex; gap: 8px; margin: 20px 0 12px; }
+    button { padding: 10px 16px; font-size: 15px; border-radius: 8px; border: 0;
+             background: #ff6b00; color: #fff; }
+    button.secondary { background: rgba(128,128,128,.2); color: inherit; }
+    #status { padding: 10px 12px; border-radius: 8px; background: rgba(128,128,128,.15);
+              font-size: 14px; min-height: 20px; }
+  </style>
+</head>
+<body>
+  <h1>Spot Price Finland</h1>
+  <p>Finnish electricity spot prices (incl. VAT) from porssisahko.net. These settings apply to
+    every watchface and app that uses this plugin.</p>
+
+  <form id="form" novalidate>
+    <h2>Quiet hours</h2>
+    <p class="help">Hours never suggested as the next cheap or the cheapest hour, e.g. the night.
+      The same start and end hour turns quiet hours off.</p>
+    <label>Start (0-23) <input id="quietStart" type="number" inputmode="numeric" min="0" max="23" step="1" required></label>
+    <label>End (0-23) <input id="quietEnd" type="number" inputmode="numeric" min="0" max="23" step="1" required></label>
+
+    <h2>Cheap hours</h2>
+    <p class="help">The “next cheap” and “cheapest hour” readings find upcoming low-price hours.
+      An hour counts as <b>cheap</b> when its price is at or below a threshold worked out from the
+      three settings below:<br>
+      threshold = <b>average</b> upcoming price × <b>Cheap factor</b>, then kept within
+      <b>Cheap floor … Cheap ceiling</b>.</p>
+    <p class="help"><b>Cheap factor</b>: the threshold as a percentage of the average upcoming
+      price (quiet hours excluded). 70 % means “below 70 % of the average”. Lower = stricter
+      (fewer hours qualify), higher = more lenient.<br>
+      <b>Cheap floor</b> (c/kWh): the lowest the threshold can ever go. When prices are low across
+      the board this stops the threshold collapsing, so a genuinely cheap hour is still found.<br>
+      <b>Cheap ceiling</b> (c/kWh): the highest the threshold can ever go. During an expensive
+      period nothing above the ceiling is called cheap; “next cheap” then falls back to the
+      cheapest hour.</p>
+    <p class="help">Examples with factor 70 %, floor 2, ceiling 8: average 2 → threshold 2.0 ·
+      average 10 → 7.0 · average 30 → 8.0.</p>
+    <label>Cheap factor (% of average) <input id="factorPct" type="number" inputmode="numeric" min="1" max="100" step="1" required></label>
+    <label>Cheap floor (c/kWh) <input id="floor" type="text" inputmode="decimal" pattern="-?[0-9]+([.,][0-9]+)?" required></label>
+    <label>Cheap ceiling (c/kWh) <input id="ceiling" type="text" inputmode="decimal" pattern="-?[0-9]+([.,][0-9]+)?" required></label>
+
+    <div class="buttons">
+      <button type="submit">Save</button>
+      <button type="button" class="secondary" id="reset">Defaults</button>
+    </div>
+  </form>
+  <div id="status">Starting the plugin…</div>
+
+<script>
+  var FIELDS = ['quietStart', 'quietEnd', 'factorPct', 'floor', 'ceiling'];
+  var $ = function (id) { return document.getElementById(id); };
+  var defaults = null;
+
+  function say(text) { $('status').textContent = text; }
+  function send(message) { return Pebble.sendMessage('plugin', message); }
+
+  function show(settings) {
+    FIELDS.forEach(function (f) { $(f).value = String(settings[f]); });
+  }
+
+  function apply(result) {
+    if (!result || result.error) { say((result && result.error) || 'The plugin did not answer.'); return false; }
+    defaults = result.defaults;
+    show(result.settings);
+    return true;
+  }
+
+  $('form').onsubmit = async function (event) {
+    event.preventDefault();
+    var bad = FIELDS.filter(function (f) { return !$(f).checkValidity(); });
+    if (bad.length) { say('Check the highlighted values.'); return; }
+    var settings = {};
+    FIELDS.forEach(function (f) { settings[f] = $(f).value.trim(); });
+    say('Saving…');
+    if (apply(await send({ type: 'set', settings: settings }))) say('Saved.');
+  };
+
+  $('reset').onclick = function () {
+    if (defaults) { show(defaults); say('Defaults filled in; tap Save to keep them.'); }
+  };
+
+  // The plugin is only started when this page opens, so wait for it to say it is running.
+  Pebble.addEventListener('ready', async function (event) {
+    if (event.target !== 'plugin') return;
+    if (apply(await send({ type: 'get' }))) say('Change the values and tap Save.');
+  });
+</script>
+</body>
+</html>

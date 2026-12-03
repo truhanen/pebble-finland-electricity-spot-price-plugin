@@ -1,0 +1,11 @@
+Finnish electricity spot prices from porssisahko.net, for your watchfaces and apps.
+
+Serves to any watchface or app that reads plugins:
+
+- The price now (c/kWh incl. VAT, 15-minute prices)
+- The next cheap hour and the cheapest hour ahead, with their prices
+- The prices as a 15-minute series and as an hourly series, from 24 hours back to the end of the published prices (tomorrow's from about 14:00)
+
+Settings: quiet hours that are never suggested (e.g. the night), and how cheap counts as cheap (a percentage of the average price, kept between a floor and a ceiling).
+
+Prices from porssisahko.net.
