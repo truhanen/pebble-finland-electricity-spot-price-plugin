@@ -11,8 +11,8 @@ runs on the phone and serves `electricity/spot_price`, read with `Pebble.subscri
   to 01:00 Finnish time. Before tomorrow's prices are out (around 14:00) that is yesterday and today;
   after, today and tomorrow.
 - **Fetching**: at most every 11 hours while the prices reach as far as expected (today's end before
-  15:00, tomorrow's end from 15:00 on), hourly while tomorrow's are expected but missing. Between
-  fetches the cached prices are used. If a fetch fails, the cached prices are used as long as they
+  14:00, tomorrow's end from 14:00 on), every 15 minutes while tomorrow's are expected but missing.
+  Between fetches the cached prices are used. If a fetch fails, the cached prices are used as long as they
   cover the current quarter; after that the source answers `UNKNOWN`.
 - **History**: the cache keeps the quarters the API stops returning (yesterday, once tomorrow's are
   out), so the series reach 24 hours back. On a first run after 14:00 the history starts at 01:00

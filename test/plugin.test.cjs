@@ -99,10 +99,26 @@ test('the cache answers until a fetch is due', async () => {
   const r = await read();
   assert.strictEqual(fetch.calls.length, 1);
   assert.ok(Math.abs(r.data.instances[0].properties.price.numericValue.value - priceAt(MORNING, '2026-12-03T07:45:00Z')) <= 0.05);
-  // from 15:00 tomorrow's prices are expected, and the table lacks them: fetch again
-  setNow(Date.parse('2026-12-03T13:00:00Z'));
+  // from 14:00 tomorrow's prices are expected, and the table lacks them: fetch again
+  setNow(Date.parse('2026-12-03T12:00:00Z'));
   await read();
   assert.strictEqual(fetch.calls.length, 2);
+});
+
+test('tomorrow is in the series soon after it is published at about 14', async () => {
+  const fetch = api(MORNING);
+  const { read, setNow } = load({ fetch, now: RECORDED });
+  await read();
+  const ahead = async (iso) => {
+    setNow(Date.parse(iso));
+    const s = (await read()).data.instances[0].properties.hourly_prices.series;
+    const hour = Math.floor(at(iso) / H) * H;
+    return s.numericValue.values.length - (hour - s.start) / H;
+  };
+  assert.strictEqual(await ahead('2026-12-03T12:02:00Z'), 11);   // 14:02, not out yet: to 01:00
+  fetch.json = afternoon();
+  assert.strictEqual(await ahead('2026-12-03T12:42:00Z'), 35);   // 14:42: to 01:00 the day after
+  assert.strictEqual(fetch.calls.length, 3);
 });
 
 test('yesterday stays in the series after the API has dropped it', async () => {

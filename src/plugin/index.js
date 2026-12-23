@@ -20,8 +20,8 @@ var KEEP_S = 25 * HOUR_S;        // how far back the cache keeps quarters
 var MAX_QUARTERS = 192;          // what latest-prices.json returns (48 h)
 
 var FULL_INTERVAL_S = 11 * HOUR_S;    // refetch interval when the table has what is expected
-var STALE_INTERVAL_S = 1 * HOUR_S;    // ...and while tomorrow's prices are expected but missing
-var PUBLISH_HOUR_LOCAL = 15;          // tomorrow's prices are expected from this local hour on
+var STALE_INTERVAL_S = QUARTER_S;     // ...and while tomorrow's prices are expected but missing
+var PUBLISH_HOUR_LOCAL = 14;          // tomorrow's prices are expected from this local hour on
 
 var DEFAULT_SETTINGS = {
   quietStart: 23,
