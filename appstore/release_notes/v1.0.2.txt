@@ -1,0 +1,1 @@
+Tomorrow's prices appear sooner: the plugin checks for them from 14:00, every 15 minutes until they are out.
